@@ -6,20 +6,7 @@ import type { Council } from "./Council";
 import type { SharedCouncil } from "./SharedCouncil";
 
 /** Council → the SharedCouncil fields that descend from it. */
-export function sharedCouncilFieldsFromCouncil(
-  v: Council,
-): Pick<SharedCouncil, "id" | "question" | "status" | "createdAt"> & {
-  [K in
-    | "verdictStance"
-    | "verdictConfidence"
-    | "verdictMarkdown"
-    | "verdictEvidenceQuality"
-    | "dissents"
-    | "verdictAgreements"
-    | "verdictSplits"
-    | "verdictVerifyNote"
-    | "completedAt"]: Exclude<SharedCouncil[K], undefined> | null;
-} {
+export function sharedCouncilFieldsFromCouncil(v: Council): Pick<SharedCouncil, "id" | "question" | "status" | "createdAt"> & { [K in "verdictStance" | "verdictConfidence" | "verdictMarkdown" | "verdictEvidenceQuality" | "dissents" | "verdictAgreements" | "verdictSplits" | "verdictVerifyNote" | "completedAt"]: Exclude<SharedCouncil[K], undefined> | null } {
   return {
     id: v.id,
     question: v.question,

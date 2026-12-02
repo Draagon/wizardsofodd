@@ -6,19 +6,7 @@ import type { Council } from "./Council";
 import type { VerdictOutput } from "./VerdictOutput";
 
 /** VerdictOutput → the Council fields that descend from it. */
-export function councilFieldsFromVerdictOutput(
-  v: VerdictOutput,
-): Pick<
-  Council,
-  | "verdictStance"
-  | "verdictConfidence"
-  | "verdictMarkdown"
-  | "dissents"
-  | "verdictEvidenceQuality"
-  | "verdictAgreements"
-  | "verdictSplits"
-  | "verdictVerifyNote"
-> {
+export function councilFieldsFromVerdictOutput(v: VerdictOutput): Pick<Council, "verdictStance" | "verdictConfidence" | "verdictMarkdown" | "dissents" | "verdictEvidenceQuality" | "verdictAgreements" | "verdictSplits" | "verdictVerifyNote"> {
   return {
     verdictStance: v.stance,
     verdictConfidence: v.confidence,
@@ -32,39 +20,16 @@ export function councilFieldsFromVerdictOutput(
 }
 
 /** A Council row → the VerdictOutput its fields descend from, or null when the row holds none (NULL optional columns are omitted). */
-export function verdictOutputFromCouncil(
-  row: Pick<
-    Council,
-    | "verdictStance"
-    | "verdictConfidence"
-    | "verdictMarkdown"
-    | "dissents"
-    | "verdictEvidenceQuality"
-    | "verdictAgreements"
-    | "verdictSplits"
-    | "verdictVerifyNote"
-  >,
-): VerdictOutput | null {
-  if (
-    row.verdictStance == null ||
-    row.verdictConfidence == null ||
-    row.verdictMarkdown == null ||
-    row.dissents == null ||
-    row.verdictEvidenceQuality == null
-  )
-    return null;
+export function verdictOutputFromCouncil(row: Pick<Council, "verdictStance" | "verdictConfidence" | "verdictMarkdown" | "dissents" | "verdictEvidenceQuality" | "verdictAgreements" | "verdictSplits" | "verdictVerifyNote">): VerdictOutput | null {
+  if (row.verdictStance == null || row.verdictConfidence == null || row.verdictMarkdown == null || row.dissents == null || row.verdictEvidenceQuality == null) return null;
   return {
     stance: row.verdictStance,
     confidence: row.verdictConfidence,
     takeMarkdown: row.verdictMarkdown,
     dissents: row.dissents,
     evidenceQuality: row.verdictEvidenceQuality,
-    ...(row.verdictAgreements != null
-      ? { agreements: row.verdictAgreements }
-      : {}),
+    ...(row.verdictAgreements != null ? { agreements: row.verdictAgreements } : {}),
     ...(row.verdictSplits != null ? { splits: row.verdictSplits } : {}),
-    ...(row.verdictVerifyNote != null
-      ? { verifyNote: row.verdictVerifyNote }
-      : {}),
+    ...(row.verdictVerifyNote != null ? { verifyNote: row.verdictVerifyNote } : {}),
   };
 }

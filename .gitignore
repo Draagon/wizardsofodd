@@ -38,9 +38,10 @@ worker-configuration.d.ts
 # MetaObjects agent context — track the always-on + manifest, keep other tool state local
 /.metaobjects/*
 !/.metaobjects/AGENTS.md
-!/.metaobjects/CLAUDE.md
 !/.metaobjects/.agent-context.json
-# The gen-state MANIFEST is committed on purpose; the snapshot bodies are not.
+# The gen-state MANIFEST (one file per package under .hashes/, since MetaObjects 1.3)
+# is committed on purpose; the snapshot bodies and the per-port generation key
+# (.fingerprint-<port>.json) are not.
 # One hash per generated path is what lets `meta gen` tell "this is exactly what I
 # wrote" from "somebody edited this" on a machine that never generated the output —
 # without it a fresh clone or a CI runner refuses to overwrite rather than guess.
@@ -48,7 +49,7 @@ worker-configuration.d.ts
 # directory, so a negation under it can never apply.
 !/.metaobjects/.gen-state/
 /.metaobjects/.gen-state/*
-!/.metaobjects/.gen-state/.hashes.json
+!/.metaobjects/.gen-state/.hashes/
 
 # Generated documentation site (docs-site generator; rebuilt by the site deploy)
 docs/generated/

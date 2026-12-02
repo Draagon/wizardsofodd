@@ -66,7 +66,7 @@ gate on every PR.
 
 Put the tree back afterwards. If you ran `npm run gen:db` (or `meta gen`), the rename also
 touched generated files, TypeScript you edited, and the committed codegen manifest
-`.metaobjects/.gen-state/.hashes.json`, so restoring `metaobjects/` alone leaves the tree
+`.metaobjects/.gen-state/.hashes/`, so restoring `metaobjects/` alone leaves the tree
 dirty. This restores all of it (and discards any other uncommitted edits under those three paths):
 
 ```bash

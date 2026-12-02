@@ -6,9 +6,7 @@ import type { TurnLens } from "./TurnLens";
 import type { WizardOutput } from "./WizardOutput";
 
 /** WizardOutput → the TurnLens fields that descend from it. */
-export function turnLensFieldsFromWizardOutput(
-  v: WizardOutput,
-): Pick<TurnLens, "stance" | "takeMarkdown" | "oneLineSummary" | "confidence"> {
+export function turnLensFieldsFromWizardOutput(v: WizardOutput): Pick<TurnLens, "stance" | "takeMarkdown" | "oneLineSummary" | "confidence"> {
   return {
     stance: v.stance,
     takeMarkdown: v.takeMarkdown,

@@ -37,7 +37,7 @@
 // reverse mapper that misses a required source field) fails generation with the reason.
 
 import type { Generator, EmittedFile, GenContext } from "@metaobjectsdev/codegen-ts";
-import { formatTs, oncePerRun, GENERATED_EDIT_NOTE } from "@metaobjectsdev/codegen-ts";
+import { oncePerRun, GENERATED_EDIT_NOTE } from "@metaobjectsdev/codegen-ts";
 import { isMetaField, isMetaObject, isMetaRoot, type MetaField, type MetaObject } from "@metaobjectsdev/metadata";
 
 export interface LineageMapperSpec {
@@ -242,7 +242,7 @@ ${importLines}
 
 ${bodies.join("\n\n")}
 `;
-      files.push({ path: `${target.name}.lineage.ts`, content: await formatTs(content) });
+      files.push({ path: `${target.name}.lineage.ts`, content });
     }
     return files;
   }),

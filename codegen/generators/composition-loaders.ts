@@ -11,14 +11,14 @@
 //
 // It used to be an ejected copy of the reference `queries` generator trimmed to reads.
 // This replaces that copy: everything except the composition loader is the engine's own
-// primitives (`renderFindByIdFn`, `dbTypeBlock`, the shared header), so the copy no
-// longer falls behind the reference line by line.
+// writers (`writeFindByIdFn`, `writeDbType`, the shared header), so the copy no longer
+// falls behind the reference line by line. It lays its output out through the code
+// writer (`TsWriter`, ADR-0063), as every generator does since MetaObjects 1.3.
 //
 // emits: <Root>.queries.ts for each stored object that composes a collection of parts
 //        (`relationship.composition`, cardinality many): find<Root>ById and
 //        find<Root>With<Parts>, the root row plus its parts ordered by the rest of the
 //        part's primary key.
-import { code, imp, joinCode, type Code } from "@metaobjectsdev/codegen-ts";
 import {
   isMetaObject,
   resolveObjectRef,
@@ -29,18 +29,18 @@ import {
   perEntity,
   type Generator,
   type RenderContext,
-  dbTypeBlock,
   effectivePackage,
   entityModuleSpecifier,
   entityOutputPath,
-  formatTs,
   GENERATED_EDIT_NOTE,
   GENERATED_HEADER,
   getPkInfo,
   hasAnyRdbSource,
-  renderFindByIdFn,
   reverseFksFor,
   sidecarLine,
+  TsWriter,
+  writeDbType,
+  writeFindByIdFn,
 } from "@metaobjectsdev/codegen-ts";
 
 interface CompositionPart {
@@ -86,63 +86,56 @@ function compositionPartsOf(obj: MetaObject, ctx: RenderContext): CompositionPar
 }
 
 function moduleOf(obj: MetaObject, ctx: RenderContext): string {
-  return JSON.stringify(
-    entityModuleSpecifier(ctx.selfTarget, ctx.entityModuleTarget, effectivePackage(obj), obj.name, ctx.extStyle),
-  );
+  return entityModuleSpecifier(ctx.selfTarget, ctx.entityModuleTarget, effectivePackage(obj), obj.name, ctx.extStyle);
 }
 
-function renderLoader(obj: MetaObject, part: CompositionPart, ctx: RenderContext): Code {
+function writeLoader(w: TsWriter, obj: MetaObject, part: CompositionPart, ctx: RenderContext): void {
   const entityName = obj.name;
   const parentVar = entityName.charAt(0).toLowerCase() + entityName.slice(1);
   const relPascal = part.relName.charAt(0).toUpperCase() + part.relName.slice(1);
   const aggregate = `${entityName}With${relPascal}`;
   const { fieldName: pkField, tsType: pkType } = getPkInfo(obj, ctx);
-  const eqSym = imp("eq@drizzle-orm");
-  const ascSym = imp("asc@drizzle-orm");
-  const orderBy = part.orderFields.map((f) => code`${ascSym}(${part.childTable}.${f})`);
-  return code`
-/** A ${entityName} with the ${part.child.name} rows it owns (relationship.composition \`${part.relName}\`). */
-export interface ${aggregate} {
-  ${parentVar}: ${entityName};
-  ${part.relName}: ${part.child.name}[];
-}
-
-/** Load a ${entityName} and its \`${part.relName}\` (ordered by ${part.orderFields.join(", ") || "storage order"}); null when absent. */
-export async function find${aggregate}(db: Db, ${pkField}: ${pkType}): Promise<${aggregate} | null> {
-  const ${parentVar} = await find${entityName}ById(db, ${pkField});
-  if (!${parentVar}) return null;
-  const ${part.relName} = await db
-    .select()
-    .from(${part.childTable})
-    .where(${eqSym}(${part.childTable}.${part.fkField}, ${pkField}))${orderBy.length > 0 ? code`
-    .orderBy(${joinCode(orderBy, { on: ", " })})` : ""};
-  return { ${parentVar}, ${part.relName} };
-}
-`;
+  const eq = w.use("eq", "drizzle-orm");
+  const orderBy = part.orderFields.map((f) => `${w.use("asc", "drizzle-orm")}(${part.childTable}.${f})`);
+  w.doc(`A ${entityName} with the ${part.child.name} rows it owns (relationship.composition \`${part.relName}\`).`);
+  w.block(`export interface ${aggregate} {`, () => {
+    w.line(`${parentVar}: ${entityName};`);
+    w.line(`${part.relName}: ${part.child.name}[];`);
+  });
+  w.blank();
+  w.doc(
+    `Load a ${entityName} and its \`${part.relName}\` (ordered by ${part.orderFields.join(", ") || "storage order"}); null when absent.`,
+  );
+  w.block(`export async function find${aggregate}(db: Db, ${pkField}: ${pkType}): Promise<${aggregate} | null> {`, () => {
+    w.line(`const ${parentVar} = await find${entityName}ById(db, ${pkField});`);
+    w.block(`if (!${parentVar}) {`, () => w.line("return null;"));
+    const select = `db.select().from(${part.childTable}).where(${eq}(${part.childTable}.${part.fkField}, ${pkField}))`;
+    w.line(`const ${part.relName} = await ${select}${orderBy.length > 0 ? `.orderBy(${orderBy.join(", ")})` : ""};`);
+    w.line(`return { ${parentVar}, ${part.relName} };`);
+  });
 }
 
 function renderFile(obj: MetaObject, ctx: RenderContext): string {
-  const { import: dbTypeImport, alias: dbTypeAlias } = dbTypeBlock(ctx.dialect);
-  const sections: Code[] = [
-    code`
-${dbTypeImport}
-${dbTypeAlias}
-
-import { ${ctx.collectionName(obj.name)}, type ${obj.name} } from ${moduleOf(obj, ctx)};
-`,
-    renderFindByIdFn(obj, ctx),
-    ...compositionPartsOf(obj, ctx).flatMap((part) => [
-      code`
-import { ${part.childTable}, type ${part.child.name} } from ${moduleOf(part.child, ctx)};
-`,
-      renderLoader(obj, part, ctx),
-    ]),
-  ];
-  const header =
-    `// ${GENERATED_HEADER} — ${GENERATED_EDIT_NOTE}\n` +
-    `// Source metadata: ${obj.name} (${obj.fqn()})\n` +
-    sidecarLine(`${obj.name}.extra.ts`);
-  return header + joinCode(sections, { on: "\n" }).toString();
+  const w = new TsWriter();
+  w.header(
+    `// ${GENERATED_HEADER} — ${GENERATED_EDIT_NOTE}`,
+    `// Source metadata: ${obj.name} (${obj.fqn()})`,
+    sidecarLine(`${obj.name}.extra.ts`).trimEnd(),
+  );
+  writeDbType(w, ctx.dialect);
+  const spec = moduleOf(obj, ctx);
+  w.use(ctx.collectionName(obj.name), spec);
+  w.useType(obj.name, spec);
+  w.blank();
+  writeFindByIdFn(w, obj, ctx);
+  for (const part of compositionPartsOf(obj, ctx)) {
+    const partSpec = moduleOf(part.child, ctx);
+    w.use(part.childTable, partSpec);
+    w.useType(part.child.name, partSpec);
+    w.blank();
+    writeLoader(w, obj, part, ctx);
+  }
+  return w.toString();
 }
 
 /** A stored object that owns at least one many-part composition. */
@@ -159,13 +152,13 @@ export function compositionLoaders(): Generator {
     filter: isCompositionRoot,
     // Sole producer of *.queries.ts: an object that stops being a root loses its file.
     orphanPolicy: { owns: (relPath) => relPath.endsWith(".queries.ts") },
-    generate: perEntity(async (entity, ctx) => {
+    generate: perEntity((entity, ctx) => {
       if (!ctx.renderContext) {
         throw new Error("composition-loaders: renderContext is required (provided by runGen)");
       }
       return {
         path: entityOutputPath(ctx.config.outputLayout ?? "flat", entity.package, `${entity.name}.queries.ts`),
-        content: await formatTs(renderFile(entity, ctx.renderContext)),
+        content: renderFile(entity, ctx.renderContext),
       };
     }),
   };

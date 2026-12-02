@@ -6,19 +6,7 @@ import type { CouncilTurn } from "./CouncilTurn";
 import type { SharedTurn } from "./SharedTurn";
 
 /** CouncilTurn → the SharedTurn fields that descend from it. */
-export function sharedTurnFieldsFromCouncilTurn(
-  v: CouncilTurn,
-): Pick<
-  SharedTurn,
-  | "wizardId"
-  | "wizardName"
-  | "kind"
-  | "stance"
-  | "takeMarkdown"
-  | "oneLineSummary"
-  | "confidence"
-  | "keyClaims"
-> & { [K in "citations"]: Exclude<SharedTurn[K], undefined> | null } {
+export function sharedTurnFieldsFromCouncilTurn(v: CouncilTurn): Pick<SharedTurn, "wizardId" | "wizardName" | "kind" | "stance" | "takeMarkdown" | "oneLineSummary" | "confidence" | "keyClaims"> & { [K in "citations"]: Exclude<SharedTurn[K], undefined> | null } {
   return {
     wizardId: v.wizardId,
     wizardName: v.wizardName,

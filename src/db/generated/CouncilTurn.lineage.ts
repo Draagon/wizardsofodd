@@ -6,17 +6,7 @@ import type { CouncilTurn } from "./CouncilTurn";
 import type { WizardOutput } from "./WizardOutput";
 
 /** WizardOutput → the CouncilTurn fields that descend from it. */
-export function councilTurnFieldsFromWizardOutput(
-  v: WizardOutput,
-): Pick<
-  CouncilTurn,
-  | "stance"
-  | "takeMarkdown"
-  | "oneLineSummary"
-  | "confidence"
-  | "keyClaims"
-  | "citations"
-> {
+export function councilTurnFieldsFromWizardOutput(v: WizardOutput): Pick<CouncilTurn, "stance" | "takeMarkdown" | "oneLineSummary" | "confidence" | "keyClaims" | "citations"> {
   return {
     stance: v.stance,
     takeMarkdown: v.takeMarkdown,
@@ -28,17 +18,7 @@ export function councilTurnFieldsFromWizardOutput(
 }
 
 /** A CouncilTurn row → the WizardOutput its fields descend from (NULL optional columns are omitted). */
-export function wizardOutputFromCouncilTurn(
-  row: Pick<
-    CouncilTurn,
-    | "stance"
-    | "takeMarkdown"
-    | "oneLineSummary"
-    | "confidence"
-    | "keyClaims"
-    | "citations"
-  >,
-): WizardOutput {
+export function wizardOutputFromCouncilTurn(row: Pick<CouncilTurn, "stance" | "takeMarkdown" | "oneLineSummary" | "confidence" | "keyClaims" | "citations">): WizardOutput {
   return {
     stance: row.stance,
     takeMarkdown: row.takeMarkdown,
